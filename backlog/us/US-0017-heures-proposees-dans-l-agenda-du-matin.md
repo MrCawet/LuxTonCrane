@@ -2,7 +2,7 @@
 id: US-0017
 type: us
 titre: L'agenda du matin propose le coucher souhaité et le lever de la semaine dernière
-statut: en_cours
+statut: a_valider
 priorite: confort
 cree_le: 2026-11-28
 maj_le: 2026-11-28
@@ -37,5 +37,5 @@ jour la semaine dernière, **afin de** n'avoir que peu à tourner les roues.
 
 ## Critères d'acceptation
 
-- [ ] Une nuit pas encore notée propose l'heure du coucher souhaitée comme coucher.
-- [ ] Une nuit pas encore notée propose le lever de la nuit notée 7 jours plus tôt.
+- [x] Une nuit pas encore notée propose l'heure du coucher souhaitée comme coucher.
+- [x] Une nuit pas encore notée propose le lever de la nuit notée 7 jours plus tôt.

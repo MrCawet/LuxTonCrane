@@ -25,6 +25,9 @@ const ÉCHELLES = [
 // La nuit qui finit ce matin se reconnaît à la date du lever, aujourd'hui.
 const aujourdhui = new Date()
 const jour = jourLocal(aujourdhui)
+const leMêmeJourLaSemaineDernière = jourLocal(
+  new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate() - 7),
+)
 
 const choix = ref({ endormissement: '', continuite: '' })
 const coucher = ref('23:00')
@@ -50,6 +53,7 @@ function entêtes(): HeadersInit {
 async function chargerLaNuit() {
   const réponse = await fetch(`/api/nuits/${jour}`, { headers: entêtes() })
   if (!réponse.ok) {
+    await proposerLesHeures()
     return
   }
   const nuit: NuitJson = await réponse.json()
@@ -57,6 +61,20 @@ async function chargerLaNuit() {
   coucher.value = heureLocale(nuit.coucher_ms)
   lever.value = heureLocale(nuit.lever_ms)
   enModification.value = false
+}
+
+/** Pour une nuit pas encore notée : le coucher souhaité, et le lever du même jour la semaine dernière. */
+async function proposerLesHeures() {
+  const réglages = await fetch('/api/reglages', { headers: entêtes() })
+  if (réglages.ok) {
+    const { coucher_souhaite }: { coucher_souhaite: string } = await réglages.json()
+    coucher.value = coucher_souhaite
+  }
+  const réponse = await fetch(`/api/nuits/${leMêmeJourLaSemaineDernière}`, { headers: entêtes() })
+  if (réponse.ok) {
+    const nuitDeLaSemaineDernière: NuitJson = await réponse.json()
+    lever.value = heureLocale(nuitDeLaSemaineDernière.lever_ms)
+  }
 }
 
 async function enregistrerLAgenda() {
