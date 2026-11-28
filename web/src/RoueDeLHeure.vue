@@ -31,16 +31,21 @@ function choisirLaMinute(nouvelleMinute: string) {
 }
 
 // La roue se fait tourner au doigt ou à la molette : quand elle s'arrête, la valeur au centre est choisie.
+// Chaque colonne montre ses valeurs trois fois : la roue reste sur la copie du milieu, et passe ainsi de 23 à 00.
+const COPIES = ['avant', 'milieu', 'après'] as const
 const hoursColumn = ref<HTMLElement | null>(null)
 const minutesColumn = ref<HTMLElement | null>(null)
 const SCROLL_SETTLE_MS = 120
 let settleTimer: ReturnType<typeof setTimeout> | undefined
 
+function itemHeight(column: HTMLElement): number {
+  return (column.firstElementChild as HTMLElement).offsetHeight
+}
+
 function centeredValue(column: HTMLElement, values: string[]): string {
-  const itemHeight = (column.firstElementChild as HTMLElement).offsetHeight
-  const rank = Math.round(column.scrollTop / itemHeight)
-  const clampedRank = Math.min(Math.max(rank, 0), values.length - 1)
-  return values[clampedRank]
+  const rank = Math.round(column.scrollTop / itemHeight(column))
+  const wrappedRank = ((rank % values.length) + values.length) % values.length
+  return values[wrappedRank]
 }
 
 function onScroll() {
@@ -53,16 +58,28 @@ function onScroll() {
     const heureAuCentre = centeredValue(hoursColumn.value, HEURES)
     const minuteAuCentre = centeredValue(minutesColumn.value, minutes.value)
     heureChoisie.value = `${heureAuCentre}:${minuteAuCentre}`
+    scrollToValue(hoursColumn.value, HEURES, heureAuCentre, 'instant')
+    scrollToValue(minutesColumn.value, minutes.value, minuteAuCentre, 'instant')
   }, SCROLL_SETTLE_MS)
 }
 
+/** `instant` place la valeur dans la copie du milieu ; `smooth` va à la plus proche, pour passer de 23 à 00 sans revenir en arrière. */
 function scrollToValue(column: HTMLElement | null, values: string[], value: string, behavior: ScrollBehavior) {
   const rank = values.indexOf(value)
   if (column === null || rank === -1) {
     return
   }
-  const itemHeight = (column.firstElementChild as HTMLElement).offsetHeight
-  column.scrollTo({ top: rank * itemHeight, behavior })
+  const height = itemHeight(column)
+  const middleRank = values.length + rank
+  let targetRank = middleRank
+  if (behavior === 'smooth') {
+    const currentRank = Math.round(column.scrollTop / height)
+    const candidateRanks = [middleRank - values.length, middleRank, middleRank + values.length]
+    targetRank = candidateRanks.reduce((closest, candidate) =>
+      Math.abs(candidate - currentRank) < Math.abs(closest - currentRank) ? candidate : closest,
+    )
+  }
+  column.scrollTo({ top: targetRank * height, behavior })
 }
 
 function scrollToChoice(behavior: ScrollBehavior) {
@@ -87,17 +104,21 @@ watch(heureChoisie, () => scrollToChoice('smooth'), { flush: 'post' })
         class="roue h-36 snap-y snap-mandatory overflow-y-scroll py-12"
         @scroll="onScroll"
       >
-        <button
-          v-for="valeur in HEURES"
-          :key="valeur"
-          type="button"
-          :value="valeur"
-          :aria-pressed="valeur === heure"
-          class="block h-12 w-full snap-center text-dracula-foreground/50 aria-pressed:font-semibold aria-pressed:text-dracula-foreground"
-          @click="choisirLHeure(valeur)"
-        >
-          {{ valeur }}
-        </button>
+        <template v-for="copie in COPIES" :key="copie">
+          <button
+            v-for="valeur in HEURES"
+            :key="`${copie}-${valeur}`"
+            type="button"
+            :tabindex="copie === 'milieu' ? undefined : -1"
+            :aria-hidden="copie === 'milieu' ? undefined : 'true'"
+            :value="valeur"
+            :aria-pressed="valeur === heure"
+            class="block h-12 w-full snap-center text-dracula-foreground/50 aria-pressed:font-semibold aria-pressed:text-dracula-foreground"
+            @click="choisirLHeure(valeur)"
+          >
+            {{ valeur }}
+          </button>
+        </template>
       </div>
       <div
         ref="minutesColumn"
@@ -106,17 +127,21 @@ watch(heureChoisie, () => scrollToChoice('smooth'), { flush: 'post' })
         class="roue h-36 snap-y snap-mandatory overflow-y-scroll py-12"
         @scroll="onScroll"
       >
-        <button
-          v-for="valeur in minutes"
-          :key="valeur"
-          type="button"
-          :value="valeur"
-          :aria-pressed="valeur === minute"
-          class="block h-12 w-full snap-center text-dracula-foreground/50 aria-pressed:font-semibold aria-pressed:text-dracula-foreground"
-          @click="choisirLaMinute(valeur)"
-        >
-          {{ valeur }}
-        </button>
+        <template v-for="copie in COPIES" :key="copie">
+          <button
+            v-for="valeur in minutes"
+            :key="`${copie}-${valeur}`"
+            type="button"
+            :tabindex="copie === 'milieu' ? undefined : -1"
+            :aria-hidden="copie === 'milieu' ? undefined : 'true'"
+            :value="valeur"
+            :aria-pressed="valeur === minute"
+            class="block h-12 w-full snap-center text-dracula-foreground/50 aria-pressed:font-semibold aria-pressed:text-dracula-foreground"
+            @click="choisirLaMinute(valeur)"
+          >
+            {{ valeur }}
+          </button>
+        </template>
       </div>
     </div>
   </fieldset>

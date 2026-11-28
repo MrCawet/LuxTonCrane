@@ -2,7 +2,7 @@
 id: ANO-0003
 type: anomalie
 titre: Les roues de l'heure s'arrêtent à 23 et à 59
-statut: en_cours
+statut: a_valider
 priorite: confort
 cree_le: 2026-11-28
 maj_le: 2026-11-28
@@ -23,5 +23,5 @@ proposée par l'agent, `confort` : on choisit l'heure en remontant la roue.
 
 ## Critères d'acceptation
 
-- [ ] Après 23, la roue des heures montre 00 ; avant 00, elle montre 23.
-- [ ] Après la dernière minute, la roue des minutes montre 00 ; avant 00, elle montre la dernière.
+- [x] Après 23, la roue des heures montre 00 ; avant 00, elle montre 23.
+- [x] Après la dernière minute, la roue des minutes montre 00 ; avant 00, elle montre la dernière.
