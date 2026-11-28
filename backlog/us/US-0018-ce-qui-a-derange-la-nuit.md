@@ -1,8 +1,8 @@
 ---
 id: US-0018
 type: us
-titre: L'agenda note ce qui a dérangé la nuit
-statut: nouveau
+titre: L'agenda du matin note les perturbations de la nuit
+statut: pret
 priorite: essentiel
 cree_le: 2026-11-28
 maj_le: 2026-11-28
@@ -28,7 +28,23 @@ dérangement extérieur pour un mauvais sommeil.
 événement, un réveil à cause de mes enfants, des pensées stressantes qui m'empêchent de dormir, **afin de** lire mes
 nuits avec leur cause.
 
+## Comportement attendu
+
+- L'agenda du matin a une zone « Perturbations », fermée par défaut, qui s'ouvre au toucher.
+- Elle porte trois cases : « Couché tard (travail, événement) », « Réveillé par les enfants », « Pensées stressantes »,
+  et une note libre.
+- Les perturbations s'enregistrent avec la nuit, et une nuit enregistrée les affiche en valeurs ; une nuit sans
+  perturbation n'en affiche aucune.
+
+## Critères d'acceptation
+
+- [ ] La zone « Perturbations » est fermée par défaut et s'ouvre au toucher.
+- [ ] Les trois cases et la note libre s'enregistrent avec la nuit, et se retrouvent à la lecture.
+- [ ] Une nuit enregistrée affiche ses perturbations en valeurs.
+
 ## Questions ouvertes
 
 - Comment se notent ces éléments ?
   - Réponse de l'opérateur (2026-11-28) : `Les 3 cases avec notes libre. Zone fermé par défaut, je l'ouvre que si il s'est passé un truc.`
+- Quel nom porte la zone ?
+  - Réponse de l'opérateur (2026-11-28) : `perturbations`

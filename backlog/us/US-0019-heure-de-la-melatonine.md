@@ -1,8 +1,8 @@
 ---
 id: US-0019
 type: us
-titre: L'agenda note l'heure de la prise de mélatonine
-statut: nouveau
+titre: Le soir, l'agenda note l'heure de la prise de mélatonine
+statut: pret
 priorite: essentiel
 cree_le: 2026-11-28
 maj_le: 2026-11-28
@@ -26,7 +26,19 @@ l'endormissement.
 **En tant que** opérateur, **je veux** noter l'heure à laquelle je prends ma mélatonine chaque soir, **afin de** la
 mettre en regard de mes nuits.
 
+## Comportement attendu
+
+- Le bloc du soir a une roue « Mélatonine », à la minute près, qui s'enregistre avec la fatigue de la journée.
+- Une fois enregistrée, l'heure de la prise de mélatonine s'affiche en valeur, avec la fatigue.
+
+## Critères d'acceptation
+
+- [ ] L'heure de la prise de mélatonine se choisit le soir sur une roue, et s'enregistre avec la journée.
+- [ ] Elle se retrouve à la lecture, et s'affiche en valeur une fois enregistrée.
+
 ## Questions ouvertes
 
 - Où et quand se note l'heure de la prise ?
   - Réponse de l'opérateur (2026-11-28) : `Pas de préférence.` La question reste ouverte : c'est un choix du métier.
+  - Le soir, au moment de la prise, ou le matin, de mémoire ?
+    - Réponse de l'opérateur (2026-11-28) : `Le soir.`
