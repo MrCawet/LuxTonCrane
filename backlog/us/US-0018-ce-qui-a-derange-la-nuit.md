@@ -31,3 +31,4 @@ nuits avec leur cause.
 ## Questions ouvertes
 
 - Comment se notent ces éléments ?
+  - Réponse de l'opérateur (2026-11-28) : `Les 3 cases avec notes libre. Zone fermé par défaut, je l'ouvre que si il s'est passé un truc.`

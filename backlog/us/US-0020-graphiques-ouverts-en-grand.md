@@ -31,3 +31,4 @@ plus longue période, **afin de** voir comment mes nuits et ma lumière évoluen
 ## Questions ouvertes
 
 - Que montre un graphique ouvert, et comment parcourt-on la période ?
+  - Réponse de l'opérateur (2026-11-28) : `Plein écran + période` : le graphique touché s'ouvre en plein écran, avec un choix de période (7 jours, 30 jours, 3 mois) et des flèches pour reculer dans le temps.

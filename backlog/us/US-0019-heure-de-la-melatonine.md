@@ -29,3 +29,4 @@ mettre en regard de mes nuits.
 ## Questions ouvertes
 
 - Où et quand se note l'heure de la prise ?
+  - Réponse de l'opérateur (2026-11-28) : `Pas de préférence.` La question reste ouverte : c'est un choix du métier.
