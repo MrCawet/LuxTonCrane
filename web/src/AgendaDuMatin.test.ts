@@ -85,6 +85,32 @@ test('une nuit déjà notée se retrouve préremplie', async () => {
   expect(heureDeLaRoue(page, 'Lever')).toBe('07:00')
 })
 
+test("une nuit pas encore notée propose l'heure du coucher souhaitée comme coucher", async () => {
+  const serveur = doublureDuServeur()
+  serveur.réglages.coucher_souhaite = '22:30'
+
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(heureDeLaRoue(page, 'Coucher')).toBe('22:30')
+})
+
+test('une nuit pas encore notée propose le lever de la nuit notée 7 jours plus tôt', async () => {
+  const serveur = doublureDuServeur()
+  serveur.nuits.set('2026-11-01', {
+    jour: '2026-11-01',
+    endormissement: 'calme',
+    continuite: 'sans_reveil',
+    coucher_ms: new Date(2026, 9, 31, 23, 0).getTime(),
+    lever_ms: new Date(2026, 10, 1, 7, 45).getTime(),
+  })
+
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(heureDeLaRoue(page, 'Lever')).toBe('07:45')
+})
+
 test('les niveaux se lisent par ce qui s\'est passé', async () => {
   doublureDuServeur()
   const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
