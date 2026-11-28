@@ -309,16 +309,21 @@ struct NuitJson {
     perturbations: PerturbationsJson,
 }
 
+/// La fatigue d'une journée, et la prise de mélatonine du soir, `HH:MM`, telles que la page web les envoie.
 #[derive(Deserialize)]
 struct FatigueReçueJson {
     fatigue: String,
+    /// Absente d'une page encore en cache après la livraison.
+    #[serde(default)]
+    prise_de_melatonine: Option<String>,
 }
 
-/// La fatigue d'une journée, telle que la page web la reçoit.
+/// La fatigue d'une journée, et la prise de mélatonine du soir, telles que la page web les reçoit.
 #[derive(Serialize)]
 struct JournéeJson<'a> {
     jour: &'a str,
     fatigue: &'static str,
+    prise_de_melatonine: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -510,14 +515,19 @@ impl Serveur {
     }
 
     fn journée(&self, jour: &str) -> Réponse {
-        match self.agenda.fatigue(jour) {
-            Ok(Some(fatigue)) => en_json(&JournéeJson {
-                jour,
-                fatigue: fatigue.nom(),
-            }),
-            Ok(None) => Réponse::vide(404),
-            Err(_) => Réponse::vide(500),
-        }
+        let fatigue = match self.agenda.fatigue(jour) {
+            Ok(Some(fatigue)) => fatigue,
+            Ok(None) => return Réponse::vide(404),
+            Err(_) => return Réponse::vide(500),
+        };
+        let Ok(prise_de_melatonine) = self.agenda.prise_de_mélatonine(jour) else {
+            return Réponse::vide(500);
+        };
+        en_json(&JournéeJson {
+            jour,
+            fatigue: fatigue.nom(),
+            prise_de_melatonine,
+        })
     }
 
     fn noter_la_fatigue(&self, jour: &str, corps: &str) -> Réponse {
@@ -527,7 +537,18 @@ impl Serveur {
         let Some(fatigue) = Fatigue::depuis_le_nom(&reçue.fatigue) else {
             return Réponse::vide(400);
         };
-        match self.agenda.garder_la_fatigue(jour, fatigue) {
+        if let Some(heure) = &reçue.prise_de_melatonine
+            && !heure_lisible(heure)
+        {
+            return Réponse::vide(400);
+        }
+        if self.agenda.garder_la_fatigue(jour, fatigue).is_err() {
+            return Réponse::vide(500);
+        }
+        let Some(heure) = reçue.prise_de_melatonine else {
+            return Réponse::vide(204);
+        };
+        match self.agenda.garder_la_prise_de_mélatonine(jour, &heure) {
             Ok(()) => Réponse::vide(204),
             Err(_) => Réponse::vide(500),
         }
