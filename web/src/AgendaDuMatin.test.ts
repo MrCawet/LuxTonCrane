@@ -36,8 +36,47 @@ test("la page note l'agenda de la nuit qui finit ce matin", async () => {
     continuite: 'reveil_bref',
     coucher_ms: COUCHER_MS,
     lever_ms: LEVER_MS,
+    perturbations: { couche_tard: false, reveille_par_les_enfants: false, pensees_stressantes: false, note: '' },
   })
   expect(page.text()).toContain('Agenda enregistré.')
+})
+
+test("les perturbations sont fermées par défaut, et s'enregistrent avec la nuit", async () => {
+  const serveur = doublureDuServeur()
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  const zone = page.find('details')
+  expect(zone.find('summary').text()).toBe('Perturbations')
+  expect((zone.element as HTMLDetailsElement).open).toBe(false)
+
+  await page.find('input[value="calme"]').setValue(true)
+  await page.find('input[value="reveil_bref"]').setValue(true)
+  await page.find('input[name="couche_tard"]').setValue(true)
+  await page.find('input[name="pensees_stressantes"]').setValue(true)
+  await page.find('textarea[name="note"]').setValue('Concert')
+  await page.find('form').trigger('submit')
+  await flushPromises()
+
+  expect(serveur.nuits.get('2026-11-08')).toMatchObject({
+    perturbations: { couche_tard: true, reveille_par_les_enfants: false, pensees_stressantes: true, note: 'Concert' },
+  })
+  expect(page.text()).toContain('Perturbations : Couché tard (travail, événement), Pensées stressantes')
+  expect(page.text()).toContain('Note : Concert')
+})
+
+test("une nuit sans perturbation n'en affiche aucune", async () => {
+  doublureDuServeur()
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  await page.find('input[value="calme"]').setValue(true)
+  await page.find('input[value="reveil_bref"]').setValue(true)
+  await page.find('form').trigger('submit')
+  await flushPromises()
+
+  expect(page.text()).not.toContain('Perturbations')
+  expect(page.text()).not.toContain('Note')
 })
 
 test("l'agenda enregistré s'affiche en valeurs, et « Modifier » rend les champs", async () => {
