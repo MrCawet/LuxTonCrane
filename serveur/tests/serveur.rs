@@ -419,7 +419,31 @@ fn la_fatigue_du_jour_se_note_et_se_relit() {
     assert_eq!(inconnue.statut, 400);
     assert_eq!(
         serde_json::from_str::<Value>(&lecture.corps).unwrap(),
-        json!({"jour": "2026-11-08", "fatigue": "genante"})
+        json!({"jour": "2026-11-08", "fatigue": "genante", "prise_de_melatonine": null})
+    );
+}
+
+#[test]
+fn la_prise_de_mélatonine_se_note_avec_la_fatigue_et_se_relit() {
+    let mut serveur = serveur_vide("melatonine");
+
+    let envoi = serveur.répondre(requête(
+        Méthode::Post,
+        "/api/journees/2026-11-08",
+        r#"{"fatigue": "legere", "prise_de_melatonine": "21:30"}"#,
+    ));
+    let illisible = serveur.répondre(requête(
+        Méthode::Post,
+        "/api/journees/2026-11-09",
+        r#"{"fatigue": "legere", "prise_de_melatonine": "21h30"}"#,
+    ));
+    let lecture = serveur.répondre(requête(Méthode::Get, "/api/journees/2026-11-08", ""));
+
+    assert_eq!(envoi.statut, 204);
+    assert_eq!(illisible.statut, 400);
+    assert_eq!(
+        serde_json::from_str::<Value>(&lecture.corps).unwrap(),
+        json!({"jour": "2026-11-08", "fatigue": "legere", "prise_de_melatonine": "21:30"})
     );
 }
 
