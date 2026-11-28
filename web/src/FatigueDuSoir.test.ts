@@ -90,6 +90,18 @@ test('une fatigue déjà notée se retrouve préremplie', async () => {
   expect((page.find('input[value="somnolence"]').element as HTMLInputElement).checked).toBe(true)
 })
 
+// La page peut être livrée avant le serveur, qui rend alors la journée sans la prise de mélatonine.
+test("une journée rendue sans prise de mélatonine n'en affiche aucune", async () => {
+  const serveur = doublureDuServeur()
+  serveur.journées.set('2026-11-08', { jour: '2026-11-08', fatigue: 'aucune' })
+
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Fatigue de la journée : Aucune')
+  expect(page.text()).not.toContain('Prise de mélatonine')
+})
+
 test("les niveaux se lisent par ce qui s'est passé dans la journée", async () => {
   doublureDuServeur()
   const page = mount(FatigueDuSoir, { props: { jeton: JETON } })

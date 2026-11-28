@@ -152,6 +152,24 @@ test('une nuit pas encore notée propose le lever de la nuit notée 7 jours plus
   expect(heureDeLaRoue(page, 'Lever')).toBe('07:45')
 })
 
+// La page peut être livrée avant le serveur, qui rend alors les nuits sans leurs perturbations.
+test("une nuit rendue sans perturbations n'en affiche aucune", async () => {
+  const serveur = doublureDuServeur()
+  serveur.nuits.set('2026-11-08', {
+    jour: '2026-11-08',
+    endormissement: 'calme',
+    continuite: 'sans_reveil',
+    coucher_ms: COUCHER_MS,
+    lever_ms: LEVER_MS,
+  })
+
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Endormissement : Calme')
+  expect(page.text()).not.toContain('Perturbations')
+})
+
 test('les niveaux se lisent par ce qui s\'est passé', async () => {
   doublureDuServeur()
   const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
