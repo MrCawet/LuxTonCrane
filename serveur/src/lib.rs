@@ -4,7 +4,9 @@
 
 use std::collections::HashSet;
 
-use agenda::{AgendaSqlite, Continuité, Endormissement, Fatigue, Nuit, QuantitéDeSommeil};
+use agenda::{
+    AgendaSqlite, Continuité, Endormissement, Fatigue, Nuit, Perturbations, QuantitéDeSommeil,
+};
 use journal::{Journal, ajouter};
 use journal_sqlite::SqliteJournal;
 use mesure::Mesure;
@@ -463,6 +465,7 @@ impl Serveur {
             continuité,
             coucher_ms: reçue.coucher_ms,
             lever_ms: reçue.lever_ms,
+            perturbations: Perturbations::default(),
         };
         match self.agenda.garder(&nuit) {
             Ok(()) => Réponse::vide(204),
