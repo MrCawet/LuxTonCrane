@@ -170,6 +170,26 @@ fn la_fatigue_du_jour_se_garde_même_sans_la_nuit_et_se_corrige() {
 }
 
 #[test]
+fn la_prise_de_mélatonine_du_soir_se_garde_et_se_corrige() {
+    let path = fresh_database_path("melatonine");
+    let agenda = AgendaSqlite::open(&path).unwrap();
+    assert_eq!(agenda.prise_de_mélatonine("2026-11-08").unwrap(), None);
+
+    agenda
+        .garder_la_prise_de_mélatonine("2026-11-08", "21:15")
+        .unwrap();
+    agenda
+        .garder_la_prise_de_mélatonine("2026-11-08", "21:40")
+        .unwrap();
+
+    let relue = AgendaSqlite::open(&path)
+        .unwrap()
+        .prise_de_mélatonine("2026-11-08")
+        .unwrap();
+    assert_eq!(relue, Some("21:40".to_string()));
+}
+
+#[test]
 fn chaque_niveau_de_fatigue_se_retrouve_par_son_nom() {
     for fatigue in [
         Fatigue::Aucune,
