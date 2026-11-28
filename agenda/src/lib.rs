@@ -287,6 +287,10 @@ impl AgendaSqlite {
                 jour TEXT PRIMARY KEY,
                 fatigue TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS prise_de_melatonine (
+                jour TEXT PRIMARY KEY,
+                heure TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS reglage (
                 nom TEXT PRIMARY KEY,
                 valeur TEXT NOT NULL
@@ -393,5 +397,26 @@ impl AgendaSqlite {
         };
         let fatigue = Fatigue::depuis_le_nom(&nom).ok_or_else(|| niveau_illisible(&nom))?;
         Ok(Some(fatigue))
+    }
+}
+
+/// La prise de mélatonine, notée le soir, `HH:MM`, par jour : celui de la journée qu'elle finit.
+impl AgendaSqlite {
+    pub fn garder_la_prise_de_mélatonine(&self, jour: &str, heure: &str) -> rusqlite::Result<()> {
+        self.connection.execute(
+            "INSERT OR REPLACE INTO prise_de_melatonine (jour, heure) VALUES (?1, ?2)",
+            params![jour, heure],
+        )?;
+        Ok(())
+    }
+
+    pub fn prise_de_mélatonine(&self, jour: &str) -> rusqlite::Result<Option<String>> {
+        self.connection
+            .query_row(
+                "SELECT heure FROM prise_de_melatonine WHERE jour = ?1",
+                params![jour],
+                |row| row.get(0),
+            )
+            .optional()
     }
 }
