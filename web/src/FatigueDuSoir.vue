@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import ChoixDuNiveau from './ChoixDuNiveau.vue'
-import SaisieEnregistree from './SaisieEnregistree.vue'
+import RoueDeLHeure from './RoueDeLHeure.vue'
+import SaisieEnregistree, { type LigneEnregistrée } from './SaisieEnregistree.vue'
 import { FATIGUE, titreDuNiveau } from './echellesDuSommeil'
 import { jourLocal } from './heuresDuReleve'
 
@@ -10,10 +11,27 @@ const props = defineProps<{ jeton: string }>()
 // La fatigue de la journée d'aujourd'hui, le même jour que la nuit qui l'a précédée.
 const jour = jourLocal(new Date())
 
+interface JournéeJson {
+  fatigue: string
+  /** `HH:MM` ; nulle pour une journée notée avant que la page la demande. */
+  prise_de_melatonine: string | null
+}
+
 const fatigue = ref('')
+const priseDeMélatonine = ref('21:00')
+/** Vraie une fois la prise enregistrée ou retrouvée : la page l'affiche en valeur. */
+const priseDeMélatonineNotée = ref(false)
 const message = ref<string | null>(null)
 /** Faux une fois la fatigue enregistrée ou retrouvée : la page l'affiche en valeur. */
 const enModification = ref(true)
+
+const journéeEnregistrée = computed<LigneEnregistrée[]>(() => {
+  const lignes = [{ libellé: 'Fatigue de la journée', valeur: titreDuNiveau(FATIGUE, fatigue.value) }]
+  if (priseDeMélatonineNotée.value) {
+    lignes.push({ libellé: 'Prise de mélatonine', valeur: priseDeMélatonine.value })
+  }
+  return lignes
+})
 
 function entêtes(): HeadersInit {
   return { Authorization: `Bearer ${props.jeton}` }
@@ -22,8 +40,12 @@ function entêtes(): HeadersInit {
 async function chargerLaFatigue() {
   const réponse = await fetch(`/api/journees/${jour}`, { headers: entêtes() })
   if (réponse.ok) {
-    const journée: { fatigue: string } = await réponse.json()
+    const journée: JournéeJson = await réponse.json()
     fatigue.value = journée.fatigue
+    if (journée.prise_de_melatonine !== null) {
+      priseDeMélatonine.value = journée.prise_de_melatonine
+      priseDeMélatonineNotée.value = true
+    }
     enModification.value = false
   }
 }
@@ -36,8 +58,11 @@ async function enregistrerLaFatigue() {
   const réponse = await fetch(`/api/journees/${jour}`, {
     method: 'POST',
     headers: entêtes(),
-    body: JSON.stringify({ fatigue: fatigue.value }),
+    body: JSON.stringify({ fatigue: fatigue.value, prise_de_melatonine: priseDeMélatonine.value }),
   })
+  if (réponse.ok) {
+    priseDeMélatonineNotée.value = true
+  }
   message.value = réponse.ok ? 'Fatigue enregistrée.' : `La fatigue n'a pas pu être enregistrée : le serveur a répondu ${réponse.status}.`
   enModification.value = !réponse.ok
 }
@@ -50,11 +75,12 @@ onMounted(chargerLaFatigue)
     <h2 class="text-2xl font-semibold">Fatigue du soir</h2>
     <SaisieEnregistree
       v-if="!enModification"
-      :lignes="[{ libellé: 'Fatigue de la journée', valeur: titreDuNiveau(FATIGUE, fatigue) }]"
+      :lignes="journéeEnregistrée"
       @modifier="enModification = true"
     />
     <form v-else class="flex flex-col gap-6" @submit.prevent="enregistrerLaFatigue">
       <ChoixDuNiveau v-model="fatigue" nom="fatigue" titre="Fatigue de la journée" :niveaux="FATIGUE" />
+      <RoueDeLHeure v-model="priseDeMélatonine" nom="Mélatonine" :pas-en-minutes="1" />
       <button type="submit" class="rounded-lg bg-dracula-purple p-3 font-semibold text-dracula-background">Enregistrer</button>
     </form>
     <p v-if="message !== null">{{ message }}</p>

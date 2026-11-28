@@ -2,7 +2,7 @@
 id: US-0019
 type: us
 titre: Le soir, l'agenda note l'heure de la prise de mélatonine
-statut: pret
+statut: a_valider
 priorite: essentiel
 cree_le: 2026-11-28
 maj_le: 2026-11-28
@@ -30,11 +30,12 @@ mettre en regard de mes nuits.
 
 - Le bloc du soir a une roue « Mélatonine », à la minute près, qui s'enregistre avec la fatigue de la journée.
 - Une fois enregistrée, l'heure de la prise de mélatonine s'affiche en valeur, avec la fatigue.
+- Hypothèse : la roue propose 21:00 tant que rien n'est noté ce soir-là.
 
 ## Critères d'acceptation
 
-- [ ] L'heure de la prise de mélatonine se choisit le soir sur une roue, et s'enregistre avec la journée.
-- [ ] Elle se retrouve à la lecture, et s'affiche en valeur une fois enregistrée.
+- [x] L'heure de la prise de mélatonine se choisit le soir sur une roue, et s'enregistre avec la journée.
+- [x] Elle se retrouve à la lecture, et s'affiche en valeur une fois enregistrée.
 
 ## Questions ouvertes
 
