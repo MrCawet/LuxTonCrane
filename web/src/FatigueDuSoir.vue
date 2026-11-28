@@ -13,8 +13,8 @@ const jour = jourLocal(new Date())
 
 interface JournéeJson {
   fatigue: string
-  /** `HH:MM` ; nulle pour une journée notée avant que la page la demande. */
-  prise_de_melatonine: string | null
+  /** `HH:MM` ; nulle pour une journée notée avant que la page la demande, absente tant que le serveur livré ne la connaît pas. */
+  prise_de_melatonine?: string | null
 }
 
 const fatigue = ref('')
@@ -42,7 +42,7 @@ async function chargerLaFatigue() {
   if (réponse.ok) {
     const journée: JournéeJson = await réponse.json()
     fatigue.value = journée.fatigue
-    if (journée.prise_de_melatonine !== null) {
+    if (journée.prise_de_melatonine !== undefined && journée.prise_de_melatonine !== null) {
       priseDeMélatonine.value = journée.prise_de_melatonine
       priseDeMélatonineNotée.value = true
     }

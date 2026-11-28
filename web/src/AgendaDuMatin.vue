@@ -23,7 +23,8 @@ interface NuitJson {
   continuite: string
   coucher_ms: number
   lever_ms: number
-  perturbations: PerturbationsJson
+  /** Absentes tant que le serveur livré ne les connaît pas. */
+  perturbations?: PerturbationsJson
 }
 
 const CASES_DES_PERTURBATIONS = [
@@ -96,7 +97,9 @@ async function chargerLaNuit() {
   choix.value = { endormissement: nuit.endormissement, continuite: nuit.continuite }
   coucher.value = heureLocale(nuit.coucher_ms)
   lever.value = heureLocale(nuit.lever_ms)
-  perturbations.value = nuit.perturbations
+  if (nuit.perturbations !== undefined) {
+    perturbations.value = nuit.perturbations
+  }
   enModification.value = false
 }
 
