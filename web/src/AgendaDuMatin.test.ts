@@ -110,12 +110,14 @@ test('une nuit déjà notée se retrouve préremplie', async () => {
     continuite: 'sans_reveil',
     coucher_ms: COUCHER_MS,
     lever_ms: LEVER_MS,
+    perturbations: { couche_tard: false, reveille_par_les_enfants: true, pensees_stressantes: false, note: '' },
   })
 
   const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
   await flushPromises()
 
   expect(page.text()).toContain('Endormissement : Agité')
+  expect(page.text()).toContain('Perturbations : Réveillé par les enfants')
   await page.find('button[name="modifier"]').trigger('click')
 
   expect((page.find('input[value="agite"]').element as HTMLInputElement).checked).toBe(true)

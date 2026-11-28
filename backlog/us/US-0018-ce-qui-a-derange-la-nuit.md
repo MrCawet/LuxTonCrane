@@ -2,7 +2,7 @@
 id: US-0018
 type: us
 titre: L'agenda du matin note les perturbations de la nuit
-statut: pret
+statut: a_valider
 priorite: essentiel
 cree_le: 2026-11-28
 maj_le: 2026-11-28
@@ -38,9 +38,9 @@ nuits avec leur cause.
 
 ## Critères d'acceptation
 
-- [ ] La zone « Perturbations » est fermée par défaut et s'ouvre au toucher.
-- [ ] Les trois cases et la note libre s'enregistrent avec la nuit, et se retrouvent à la lecture.
-- [ ] Une nuit enregistrée affiche ses perturbations en valeurs.
+- [x] La zone « Perturbations » est fermée par défaut et s'ouvre au toucher.
+- [x] Les trois cases et la note libre s'enregistrent avec la nuit, et se retrouvent à la lecture.
+- [x] Une nuit enregistrée affiche ses perturbations en valeurs.
 
 ## Questions ouvertes
 
