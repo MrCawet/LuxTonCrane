@@ -2,7 +2,7 @@
 id: ANO-0004
 type: anomalie
 titre: La journée change à minuit, et la page ne dit pas sur quel jour porte chaque question
-statut: en_cours
+statut: a_valider
 priorite: essentiel
 cree_le: 2026-11-29
 maj_le: 2026-11-29
@@ -47,7 +47,7 @@ jour porte chaque question.
 
 ## Critères d'acceptation
 
-- [ ] Après minuit, avant 6 h, sans nuit notée ce jour-là, la page affiche et note la journée de la veille.
-- [ ] À partir de 6 h, ou une fois la nuit du jour notée, elle passe au jour même.
-- [ ] Le haut de la page affiche la journée en cours sous la forme « dimanche 29/11 ».
-- [ ] L'agenda du matin et la fatigue du soir disent le jour sur lequel ils portent.
+- [x] Après minuit, avant 6 h, sans nuit notée ce jour-là, la page affiche et note la journée de la veille.
+- [x] À partir de 6 h, ou une fois la nuit du jour notée, elle passe au jour même.
+- [x] Le haut de la page affiche la journée en cours sous la forme « dimanche 29/11 ».
+- [x] L'agenda du matin et la fatigue du soir disent le jour sur lequel ils portent.

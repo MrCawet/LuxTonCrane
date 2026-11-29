@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import AgendaDuMatin from './AgendaDuMatin.vue'
 import FatigueDuSoir from './FatigueDuSoir.vue'
 import ReleveDuJour from './ReleveDuJour.vue'
+import { jourAffiché } from './heuresDuReleve'
+import { journéeEnCours } from './journeeEnCours'
 
 // Le jeton reste dans ce navigateur : on ne le saisit qu'une fois.
 const TOKEN_STORAGE_KEY = 'jeton'
@@ -24,6 +26,7 @@ const jetonSaisi = ref('')
 const jetonRefusé = ref(false)
 const résumé = ref<Résumé | null>(null)
 const erreur = ref<string | null>(null)
+const journée = ref<string | null>(null)
 
 async function chargerLeRésumé() {
   if (jeton.value === null) {
@@ -43,6 +46,7 @@ async function chargerLeRésumé() {
     return
   }
   résumé.value = await réponse.json()
+  journée.value = await journéeEnCours(new Date(), jeton.value)
 }
 
 async function enregistrerLeJeton() {
@@ -67,7 +71,10 @@ onMounted(chargerLeRésumé)
 
 <template>
   <main class="mx-auto max-w-2xl px-4 py-6 font-sans text-lg leading-relaxed text-dracula-foreground">
-    <h1 class="mb-6 text-2xl font-semibold text-dracula-purple">LuxTonCrane</h1>
+    <header class="mb-6 flex items-baseline justify-between gap-3">
+      <h1 class="text-2xl font-semibold text-dracula-purple">LuxTonCrane</h1>
+      <p v-if="journée !== null" aria-label="Journée en cours" class="text-xl">{{ jourAffiché(journée) }}</p>
+    </header>
 
     <form v-if="jeton === null" class="flex flex-col gap-3" @submit.prevent="enregistrerLeJeton">
       <p v-if="jetonRefusé" class="text-dracula-red">Jeton refusé par le serveur.</p>
