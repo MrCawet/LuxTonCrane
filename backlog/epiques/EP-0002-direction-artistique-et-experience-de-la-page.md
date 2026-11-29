@@ -4,13 +4,13 @@ type: epique
 titre: La direction artistique et l'expérience utilisateur de la page web
 statut: en_cours
 cree_le: 2026-11-11
-maj_le: 2026-11-12
+maj_le: 2026-11-28
 source: REQ-0002
 emetteur: Opérateur
 composants: [web]
 tickets_lies: [REQ-0002]
 objectif: aucun
-tickets: [US-0009, US-0011, US-0012, US-0016]
+tickets: [US-0009, US-0011, US-0012, US-0016, ANO-0003, US-0017]
 ---
 
 ## Provenance
@@ -30,6 +30,9 @@ commençant par la lisibilité.
 - [US-0011](../us/US-0011-page-au-theme-dracula.md) : la page web prend le thème Dracula.
 - [US-0012](../us/US-0012-releve-du-jour-lisible.md) : le relevé du jour se lit d'un coup d'œil.
 - [US-0016](../us/US-0016-saisie-plus-pratique.md) : les heures se saisissent à la roue, et une saisie enregistrée se lit.
+- [ANO-0003](../anomalies/ANO-0003-les-roues-de-l-heure-s-arretent.md) : les roues de l'heure s'arrêtent à 23 et à 59.
+- [US-0017](../us/US-0017-heures-proposees-dans-l-agenda-du-matin.md) : l'agenda du matin propose le coucher souhaité
+  et le lever de la semaine dernière.
 
 ## À découper
 

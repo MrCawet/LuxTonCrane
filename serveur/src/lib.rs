@@ -4,7 +4,9 @@
 
 use std::collections::HashSet;
 
-use agenda::{AgendaSqlite, Continuité, Endormissement, Fatigue, Nuit, QuantitéDeSommeil};
+use agenda::{
+    AgendaSqlite, Continuité, Endormissement, Fatigue, Nuit, Perturbations, QuantitéDeSommeil,
+};
 use journal::{Journal, ajouter};
 use journal_sqlite::SqliteJournal;
 use mesure::Mesure;
@@ -253,6 +255,37 @@ fn jour_et_coucher_souhaité(paramètres: &str) -> Option<(&str, i64)> {
     Some((jour, coucher_souhaité_ms))
 }
 
+/// Les perturbations d'une nuit, telles que la page web les envoie et les reçoit.
+#[derive(Serialize, Deserialize, Default)]
+struct PerturbationsJson {
+    couche_tard: bool,
+    reveille_par_les_enfants: bool,
+    pensees_stressantes: bool,
+    note: String,
+}
+
+impl From<PerturbationsJson> for Perturbations {
+    fn from(perturbations: PerturbationsJson) -> Perturbations {
+        Perturbations {
+            couché_tard: perturbations.couche_tard,
+            réveillé_par_les_enfants: perturbations.reveille_par_les_enfants,
+            pensées_stressantes: perturbations.pensees_stressantes,
+            note: perturbations.note,
+        }
+    }
+}
+
+impl From<Perturbations> for PerturbationsJson {
+    fn from(perturbations: Perturbations) -> PerturbationsJson {
+        PerturbationsJson {
+            couche_tard: perturbations.couché_tard,
+            reveille_par_les_enfants: perturbations.réveillé_par_les_enfants,
+            pensees_stressantes: perturbations.pensées_stressantes,
+            note: perturbations.note,
+        }
+    }
+}
+
 /// Une nuit de l'agenda, telle que la page web l'envoie ; le jour est dans le chemin.
 #[derive(Deserialize)]
 struct NuitReçueJson {
@@ -260,28 +293,37 @@ struct NuitReçueJson {
     continuite: String,
     coucher_ms: i64,
     lever_ms: i64,
+    /// Absentes, aucune : une page encore en cache après la livraison ne les envoie pas.
+    #[serde(default)]
+    perturbations: PerturbationsJson,
 }
 
 /// Une nuit de l'agenda, telle que la page web la reçoit.
 #[derive(Serialize)]
-struct NuitJson<'a> {
-    jour: &'a str,
+struct NuitJson {
+    jour: String,
     endormissement: &'static str,
     continuite: &'static str,
     coucher_ms: i64,
     lever_ms: i64,
+    perturbations: PerturbationsJson,
 }
 
+/// La fatigue d'une journée, et la prise de mélatonine du soir, `HH:MM`, telles que la page web les envoie.
 #[derive(Deserialize)]
 struct FatigueReçueJson {
     fatigue: String,
+    /// Absente d'une page encore en cache après la livraison.
+    #[serde(default)]
+    prise_de_melatonine: Option<String>,
 }
 
-/// La fatigue d'une journée, telle que la page web la reçoit.
+/// La fatigue d'une journée, et la prise de mélatonine du soir, telles que la page web les reçoit.
 #[derive(Serialize)]
 struct JournéeJson<'a> {
     jour: &'a str,
     fatigue: &'static str,
+    prise_de_melatonine: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -437,11 +479,12 @@ impl Serveur {
     fn nuit(&self, jour: &str) -> Réponse {
         match self.agenda.nuit(jour) {
             Ok(Some(nuit)) => en_json(&NuitJson {
-                jour: &nuit.jour,
                 endormissement: nuit.endormissement.nom(),
                 continuite: nuit.continuité.nom(),
                 coucher_ms: nuit.coucher_ms,
                 lever_ms: nuit.lever_ms,
+                jour: nuit.jour,
+                perturbations: PerturbationsJson::from(nuit.perturbations),
             }),
             Ok(None) => Réponse::vide(404),
             Err(_) => Réponse::vide(500),
@@ -463,6 +506,7 @@ impl Serveur {
             continuité,
             coucher_ms: reçue.coucher_ms,
             lever_ms: reçue.lever_ms,
+            perturbations: Perturbations::from(reçue.perturbations),
         };
         match self.agenda.garder(&nuit) {
             Ok(()) => Réponse::vide(204),
@@ -471,14 +515,19 @@ impl Serveur {
     }
 
     fn journée(&self, jour: &str) -> Réponse {
-        match self.agenda.fatigue(jour) {
-            Ok(Some(fatigue)) => en_json(&JournéeJson {
-                jour,
-                fatigue: fatigue.nom(),
-            }),
-            Ok(None) => Réponse::vide(404),
-            Err(_) => Réponse::vide(500),
-        }
+        let fatigue = match self.agenda.fatigue(jour) {
+            Ok(Some(fatigue)) => fatigue,
+            Ok(None) => return Réponse::vide(404),
+            Err(_) => return Réponse::vide(500),
+        };
+        let Ok(prise_de_melatonine) = self.agenda.prise_de_mélatonine(jour) else {
+            return Réponse::vide(500);
+        };
+        en_json(&JournéeJson {
+            jour,
+            fatigue: fatigue.nom(),
+            prise_de_melatonine,
+        })
     }
 
     fn noter_la_fatigue(&self, jour: &str, corps: &str) -> Réponse {
@@ -488,7 +537,18 @@ impl Serveur {
         let Some(fatigue) = Fatigue::depuis_le_nom(&reçue.fatigue) else {
             return Réponse::vide(400);
         };
-        match self.agenda.garder_la_fatigue(jour, fatigue) {
+        if let Some(heure) = &reçue.prise_de_melatonine
+            && !heure_lisible(heure)
+        {
+            return Réponse::vide(400);
+        }
+        if self.agenda.garder_la_fatigue(jour, fatigue).is_err() {
+            return Réponse::vide(500);
+        }
+        let Some(heure) = reçue.prise_de_melatonine else {
+            return Réponse::vide(204);
+        };
+        match self.agenda.garder_la_prise_de_mélatonine(jour, &heure) {
             Ok(()) => Réponse::vide(204),
             Err(_) => Réponse::vide(500),
         }

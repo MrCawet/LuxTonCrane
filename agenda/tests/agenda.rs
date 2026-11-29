@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use agenda::{AgendaSqlite, Continuité, Endormissement, Fatigue, Nuit};
+use agenda::{AgendaSqlite, Continuité, Endormissement, Fatigue, Nuit, Perturbations};
 
 fn fresh_database_path(test_name: &str) -> PathBuf {
     let file_name = format!("agenda_{}_{}.db", test_name, std::process::id());
@@ -16,6 +16,7 @@ fn nuit_du(jour: &str, endormissement: Endormissement) -> Nuit {
         continuité: Continuité::RéveilBref,
         coucher_ms: 1793000000000,
         lever_ms: 1793028800000,
+        perturbations: Perturbations::default(),
     }
 }
 
@@ -32,6 +33,56 @@ fn une_nuit_gardée_se_retrouve_à_la_date_de_son_lever() {
         .nuit("2026-11-08")
         .unwrap();
     assert_eq!(relue, Some(nuit));
+}
+
+#[test]
+fn une_nuit_gardée_se_retrouve_avec_ses_perturbations() {
+    let path = fresh_database_path("perturbations");
+    let agenda = AgendaSqlite::open(&path).unwrap();
+    let nuit = Nuit {
+        perturbations: Perturbations {
+            couché_tard: true,
+            réveillé_par_les_enfants: false,
+            pensées_stressantes: true,
+            note: "Soirée chez des amis".to_string(),
+        },
+        ..nuit_du("2026-11-08", Endormissement::Agité)
+    };
+
+    agenda.garder(&nuit).unwrap();
+
+    let relue = AgendaSqlite::open(&path)
+        .unwrap()
+        .nuit("2026-11-08")
+        .unwrap();
+    assert_eq!(relue, Some(nuit));
+}
+
+// La base de production a des nuits notées avant que l'agenda connaisse les perturbations.
+#[test]
+fn une_base_d_avant_les_perturbations_garde_ses_nuits_sans_perturbation() {
+    let path = fresh_database_path("avant_perturbations");
+    let ancienne_base = rusqlite::Connection::open(&path).unwrap();
+    ancienne_base
+        .execute_batch(
+            "CREATE TABLE nuit (
+                jour TEXT PRIMARY KEY,
+                endormissement TEXT NOT NULL,
+                continuite TEXT NOT NULL,
+                coucher_ms INTEGER NOT NULL,
+                lever_ms INTEGER NOT NULL
+            );
+            INSERT INTO nuit VALUES ('2026-11-08', 'calme', 'reveil_bref', 1793000000000, 1793028800000);",
+        )
+        .unwrap();
+    drop(ancienne_base);
+
+    let agenda = AgendaSqlite::open(&path).unwrap();
+
+    assert_eq!(
+        agenda.nuit("2026-11-08").unwrap(),
+        Some(nuit_du("2026-11-08", Endormissement::Calme))
+    );
 }
 
 #[test]
@@ -119,6 +170,26 @@ fn la_fatigue_du_jour_se_garde_même_sans_la_nuit_et_se_corrige() {
 }
 
 #[test]
+fn la_prise_de_mélatonine_du_soir_se_garde_et_se_corrige() {
+    let path = fresh_database_path("melatonine");
+    let agenda = AgendaSqlite::open(&path).unwrap();
+    assert_eq!(agenda.prise_de_mélatonine("2026-11-08").unwrap(), None);
+
+    agenda
+        .garder_la_prise_de_mélatonine("2026-11-08", "21:15")
+        .unwrap();
+    agenda
+        .garder_la_prise_de_mélatonine("2026-11-08", "21:40")
+        .unwrap();
+
+    let relue = AgendaSqlite::open(&path)
+        .unwrap()
+        .prise_de_mélatonine("2026-11-08")
+        .unwrap();
+    assert_eq!(relue, Some("21:40".to_string()));
+}
+
+#[test]
 fn chaque_niveau_de_fatigue_se_retrouve_par_son_nom() {
     for fatigue in [
         Fatigue::Aucune,
@@ -179,6 +250,7 @@ fn nuit_levée_à(jour: &str, lever_ms: i64) -> Nuit {
         continuité: Continuité::RéveilBref,
         coucher_ms: lever_ms - 8 * HEURE_MS,
         lever_ms,
+        perturbations: Perturbations::default(),
     }
 }
 

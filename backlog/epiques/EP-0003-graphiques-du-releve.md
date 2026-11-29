@@ -4,13 +4,13 @@ type: epique
 titre: Des petits graphiques dans le relevé du jour
 statut: en_cours
 cree_le: 2026-11-11
-maj_le: 2026-11-11
+maj_le: 2026-11-28
 source: interne
 emetteur: Opérateur
 composants: [serveur, web]
 tickets_lies: [US-0012]
 objectif: aucun
-tickets: [US-0013, US-0014, US-0015]
+tickets: [US-0013, US-0014, US-0015, US-0020]
 ---
 
 ## Provenance
@@ -32,6 +32,8 @@ résument.
 - [US-0014](../us/US-0014-tendance-de-la-lumiere.md) : chaque fenêtre de lumière montre sa tendance des derniers jours.
 - [US-0015](../us/US-0015-tendance-du-sommeil-et-de-la-fatigue.md) : le sommeil et la fatigue montrent leur tendance
   des derniers jours.
+- [US-0020](../us/US-0020-graphiques-ouverts-en-grand.md) : les graphiques s'ouvrent en grand et se parcourent sur
+  une plus longue période.
 
 ## À découper
 

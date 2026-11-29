@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import FatigueDuSoir from './FatigueDuSoir.vue'
 import { JETON, doublureDuServeur } from './doublureDuServeur'
+import { choisirSurLaRoue, heureDeLaRoue, minutesDeLaRoue } from './roueDeLHeureDansLesTests'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -23,8 +24,40 @@ test("la page note la fatigue d'aujourd'hui", async () => {
   await page.find('form').trigger('submit')
   await flushPromises()
 
-  expect(serveur.journées.get('2026-11-08')).toEqual({ jour: '2026-11-08', fatigue: 'genante' })
+  expect(serveur.journées.get('2026-11-08')).toMatchObject({ jour: '2026-11-08', fatigue: 'genante' })
   expect(page.text()).toContain('Fatigue enregistrée.')
+})
+
+test('la prise de mélatonine se choisit à la minute près, et s\'enregistre avec la fatigue', async () => {
+  const serveur = doublureDuServeur()
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(minutesDeLaRoue(page, 'Mélatonine')).toHaveLength(60)
+  await page.find('input[value="legere"]').setValue(true)
+  await choisirSurLaRoue(page, 'Mélatonine', '21:37')
+  await page.find('form').trigger('submit')
+  await flushPromises()
+
+  expect(serveur.journées.get('2026-11-08')).toEqual({
+    jour: '2026-11-08',
+    fatigue: 'legere',
+    prise_de_melatonine: '21:37',
+  })
+  expect(page.text()).toContain('Prise de mélatonine : 21:37')
+})
+
+test('une prise de mélatonine déjà notée se retrouve préremplie', async () => {
+  const serveur = doublureDuServeur()
+  serveur.journées.set('2026-11-08', { jour: '2026-11-08', fatigue: 'aucune', prise_de_melatonine: '22:05' })
+
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Prise de mélatonine : 22:05')
+  await page.find('button[name="modifier"]').trigger('click')
+
+  expect(heureDeLaRoue(page, 'Mélatonine')).toBe('22:05')
 })
 
 test("la fatigue enregistrée s'affiche en valeur, et « Modifier » rend les champs", async () => {
@@ -55,6 +88,18 @@ test('une fatigue déjà notée se retrouve préremplie', async () => {
   await page.find('button[name="modifier"]').trigger('click')
 
   expect((page.find('input[value="somnolence"]').element as HTMLInputElement).checked).toBe(true)
+})
+
+// La page peut être livrée avant le serveur, qui rend alors la journée sans la prise de mélatonine.
+test("une journée rendue sans prise de mélatonine n'en affiche aucune", async () => {
+  const serveur = doublureDuServeur()
+  serveur.journées.set('2026-11-08', { jour: '2026-11-08', fatigue: 'aucune' })
+
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Fatigue de la journée : Aucune')
+  expect(page.text()).not.toContain('Prise de mélatonine')
 })
 
 test("les niveaux se lisent par ce qui s'est passé dans la journée", async () => {

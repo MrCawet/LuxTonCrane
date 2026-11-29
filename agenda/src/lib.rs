@@ -38,6 +38,18 @@ pub enum Fatigue {
     Somnolence,
 }
 
+/// Ce qui a dérangé la nuit sans venir du sommeil lui-même.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Perturbations {
+    /// À cause du travail ou d'un événement.
+    pub couché_tard: bool,
+    pub réveillé_par_les_enfants: bool,
+    /// Elles ont empêché de dormir.
+    pub pensées_stressantes: bool,
+    /// Vide sans note.
+    pub note: String,
+}
+
 /// Une nuit de l'agenda, reconnue à la date de son lever.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Nuit {
@@ -47,6 +59,7 @@ pub struct Nuit {
     pub continuité: Continuité,
     pub coucher_ms: i64,
     pub lever_ms: i64,
+    pub perturbations: Perturbations,
 }
 
 /// Le temps au lit d'une nuit, du coucher au lever : il inclut l'endormissement et les réveils.
@@ -188,7 +201,14 @@ struct NightRow {
     continuité: String,
     coucher_ms: i64,
     lever_ms: i64,
+    couché_tard: bool,
+    réveillé_par_les_enfants: bool,
+    pensées_stressantes: bool,
+    note_des_perturbations: String,
 }
+
+const NIGHT_COLUMNS: &str = "jour, endormissement, continuite, coucher_ms, lever_ms,
+    couche_tard, reveille_par_les_enfants, pensees_stressantes, note_des_perturbations";
 
 fn read_row(row: &rusqlite::Row) -> rusqlite::Result<NightRow> {
     Ok(NightRow {
@@ -197,6 +217,10 @@ fn read_row(row: &rusqlite::Row) -> rusqlite::Result<NightRow> {
         continuité: row.get(2)?,
         coucher_ms: row.get(3)?,
         lever_ms: row.get(4)?,
+        couché_tard: row.get(5)?,
+        réveillé_par_les_enfants: row.get(6)?,
+        pensées_stressantes: row.get(7)?,
+        note_des_perturbations: row.get(8)?,
     })
 }
 
@@ -211,7 +235,36 @@ fn nuit_de_la_ligne(ligne: NightRow) -> rusqlite::Result<Nuit> {
         continuité,
         coucher_ms: ligne.coucher_ms,
         lever_ms: ligne.lever_ms,
+        perturbations: Perturbations {
+            couché_tard: ligne.couché_tard,
+            réveillé_par_les_enfants: ligne.réveillé_par_les_enfants,
+            pensées_stressantes: ligne.pensées_stressantes,
+            note: ligne.note_des_perturbations,
+        },
     })
+}
+
+/// Les colonnes des perturbations, ajoutées à une base créée avant elles : ses nuits n'en ont aucune.
+fn add_missing_night_columns(connection: &Connection) -> rusqlite::Result<()> {
+    let mut statement = connection.prepare("SELECT name FROM pragma_table_info('nuit')")?;
+    let names = statement.query_map([], |row| row.get::<_, String>(0))?;
+    let mut existing_columns = Vec::new();
+    for name in names {
+        existing_columns.push(name?);
+    }
+    let added_columns = [
+        ("couche_tard", "INTEGER NOT NULL DEFAULT 0"),
+        ("reveille_par_les_enfants", "INTEGER NOT NULL DEFAULT 0"),
+        ("pensees_stressantes", "INTEGER NOT NULL DEFAULT 0"),
+        ("note_des_perturbations", "TEXT NOT NULL DEFAULT ''"),
+    ];
+    for (name, definition) in added_columns {
+        if !existing_columns.iter().any(|existing| existing == name) {
+            connection
+                .execute_batch(&format!("ALTER TABLE nuit ADD COLUMN {name} {definition};"))?;
+        }
+    }
+    Ok(())
 }
 
 fn niveau_illisible(nom: &str) -> rusqlite::Error {
@@ -234,11 +287,16 @@ impl AgendaSqlite {
                 jour TEXT PRIMARY KEY,
                 fatigue TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS prise_de_melatonine (
+                jour TEXT PRIMARY KEY,
+                heure TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS reglage (
                 nom TEXT PRIMARY KEY,
                 valeur TEXT NOT NULL
             );",
         )?;
+        add_missing_night_columns(&connection)?;
         Ok(AgendaSqlite { connection })
     }
 }
@@ -247,14 +305,19 @@ impl AgendaSqlite {
 impl AgendaSqlite {
     pub fn garder(&self, nuit: &Nuit) -> rusqlite::Result<()> {
         self.connection.execute(
-            "INSERT OR REPLACE INTO nuit (jour, endormissement, continuite, coucher_ms, lever_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            &format!(
+                "INSERT OR REPLACE INTO nuit ({NIGHT_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+            ),
             params![
                 nuit.jour,
                 nuit.endormissement.nom(),
                 nuit.continuité.nom(),
                 nuit.coucher_ms,
-                nuit.lever_ms
+                nuit.lever_ms,
+                nuit.perturbations.couché_tard,
+                nuit.perturbations.réveillé_par_les_enfants,
+                nuit.perturbations.pensées_stressantes,
+                nuit.perturbations.note
             ],
         )?;
         Ok(())
@@ -264,7 +327,7 @@ impl AgendaSqlite {
         let ligne = self
             .connection
             .query_row(
-                "SELECT jour, endormissement, continuite, coucher_ms, lever_ms FROM nuit WHERE jour = ?1",
+                &format!("SELECT {NIGHT_COLUMNS} FROM nuit WHERE jour = ?1"),
                 params![jour],
                 read_row,
             )
@@ -274,10 +337,9 @@ impl AgendaSqlite {
 
     /// Les `nombre` dernières nuits notées jusqu'au `jour` compris, de la plus ancienne à la plus récente.
     pub fn dernières_nuits(&self, jour: &str, nombre: u32) -> rusqlite::Result<Vec<Nuit>> {
-        let mut statement = self.connection.prepare(
-            "SELECT jour, endormissement, continuite, coucher_ms, lever_ms FROM nuit
-             WHERE jour <= ?1 ORDER BY jour DESC LIMIT ?2",
-        )?;
+        let mut statement = self.connection.prepare(&format!(
+            "SELECT {NIGHT_COLUMNS} FROM nuit WHERE jour <= ?1 ORDER BY jour DESC LIMIT ?2"
+        ))?;
         let lignes = statement.query_map(params![jour, nombre], read_row)?;
         let mut nuits = Vec::new();
         for ligne in lignes {
@@ -335,5 +397,26 @@ impl AgendaSqlite {
         };
         let fatigue = Fatigue::depuis_le_nom(&nom).ok_or_else(|| niveau_illisible(&nom))?;
         Ok(Some(fatigue))
+    }
+}
+
+/// La prise de mélatonine, notée le soir, `HH:MM`, par jour : celui de la journée qu'elle finit.
+impl AgendaSqlite {
+    pub fn garder_la_prise_de_mélatonine(&self, jour: &str, heure: &str) -> rusqlite::Result<()> {
+        self.connection.execute(
+            "INSERT OR REPLACE INTO prise_de_melatonine (jour, heure) VALUES (?1, ?2)",
+            params![jour, heure],
+        )?;
+        Ok(())
+    }
+
+    pub fn prise_de_mélatonine(&self, jour: &str) -> rusqlite::Result<Option<String>> {
+        self.connection
+            .query_row(
+                "SELECT heure FROM prise_de_melatonine WHERE jour = ?1",
+                params![jour],
+                |row| row.get(0),
+            )
+            .optional()
     }
 }
