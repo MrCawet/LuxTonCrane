@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { coucherSouhaitéMs, heureLocale, heuresDeLaNuit, jourLocal } from './heuresDuReleve'
+import { coucherSouhaitéMs, heureLocale, heuresDeLaNuit, jourAffiché, jourLocal } from './heuresDuReleve'
 
 // Les tests tournent dans le fuseau Europe/Paris (vite.config.ts).
 const aujourdhui = new Date(2026, 10, 3)
@@ -32,4 +32,8 @@ test("l'heure et le jour d'un instant se lisent dans le fuseau du navigateur", (
   expect(heureLocale(instantMs(2, 23, 15))).toBe('23:15')
   expect(heureLocale(instantMs(3, 7, 5))).toBe('07:05')
   expect(jourLocal(new Date(2026, 10, 3, 9, 0))).toBe('2026-11-03')
+})
+
+test('le jour se lit avec son nom, son numéro et son mois', () => {
+  expect(jourAffiché('2026-11-08')).toBe('dimanche 8/11')
 })

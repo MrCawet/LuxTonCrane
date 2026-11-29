@@ -202,3 +202,29 @@ test("la page dit pourquoi elle refuse l'agenda, et n'envoie rien", async () => 
   expect(serveur.nuits.size).toBe(0)
   expect(page.text()).toContain('Choisis un niveau pour la continuité de la nuit.')
 })
+
+test("l'agenda dit la nuit sur laquelle il porte", async () => {
+  doublureDuServeur()
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Nuit du samedi 7/11 au dimanche 8/11')
+})
+
+test("après minuit, avant le coucher noté, l'agenda reste celui de la nuit de la veille", async () => {
+  vi.setSystemTime(new Date(2026, 10, 9, 0, 30))
+  const serveur = doublureDuServeur()
+  serveur.nuits.set('2026-11-08', {
+    jour: '2026-11-08',
+    endormissement: 'calme',
+    continuite: 'sans_reveil',
+    coucher_ms: COUCHER_MS,
+    lever_ms: LEVER_MS,
+  })
+
+  const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Nuit du samedi 7/11 au dimanche 8/11')
+  expect(page.text()).toContain('Coucher : 23:15')
+})

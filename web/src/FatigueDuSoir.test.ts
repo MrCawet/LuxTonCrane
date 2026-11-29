@@ -110,3 +110,23 @@ test("les niveaux se lisent par ce qui s'est passé dans la journée", async () 
   expect(page.text()).toContain("je n'ai pas pensé à ma fatigue")
   expect(page.text()).toContain("j'ai lutté pour ne pas m'endormir, ou je me suis endormi sans le vouloir")
 })
+
+test('la fatigue dit la journée sur laquelle elle porte', async () => {
+  doublureDuServeur()
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Journée du dimanche 8/11')
+})
+
+test("après minuit, avant le coucher noté, la fatigue reste celle de la veille", async () => {
+  vi.setSystemTime(new Date(2026, 10, 9, 0, 30))
+  const serveur = doublureDuServeur()
+  serveur.journées.set('2026-11-08', { jour: '2026-11-08', fatigue: 'genante' })
+
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  expect(page.text()).toContain('Journée du dimanche 8/11')
+  expect(page.text()).toContain('Fatigue de la journée : Gênante')
+})

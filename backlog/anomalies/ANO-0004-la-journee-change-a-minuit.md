@@ -2,7 +2,7 @@
 id: ANO-0004
 type: anomalie
 titre: La journée change à minuit, et la page ne dit pas sur quel jour porte chaque question
-statut: pret
+statut: en_cours
 priorite: essentiel
 cree_le: 2026-11-29
 maj_le: 2026-11-29

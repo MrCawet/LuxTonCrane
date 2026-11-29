@@ -264,3 +264,16 @@ test('le sommeil et la fatigue montrent leur tendance des dernières nuits, avec
     'dim. 8 : Gênante, objectif non tenu',
   ])
 })
+
+test("après minuit, avant le coucher noté, le relevé reste celui de la veille", async () => {
+  vi.setSystemTime(new Date(2026, 10, 9, 0, 30))
+  const serveur = serveurAvecLaNuitDeCeMatin()
+
+  const page = mount(ReleveDuJour, { props: { jeton: JETON } })
+  await flushPromises()
+  await page.find('button[name="voir"]').trigger('click')
+  await flushPromises()
+
+  const demandeDuRelevé = serveur.demandes.find((demande) => demande.adresse.startsWith('/api/releve'))
+  expect(demandeDuRelevé?.adresse).toContain('jour=2026-11-08')
+})
