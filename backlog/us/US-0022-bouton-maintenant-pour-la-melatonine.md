@@ -2,7 +2,7 @@
 id: US-0022
 type: us
 titre: Un bouton « Maintenant » place la prise de mélatonine sur l'heure du moment
-statut: en_cours
+statut: a_valider
 priorite: confort
 cree_le: 2026-11-30
 maj_le: 2026-11-30
@@ -24,5 +24,5 @@ plus proches (21:37 donne 21:35, 21:38 donne 21:40).
 
 ## Critères d'acceptation
 
-- [ ] À côté de la roue de la prise de mélatonine, un bouton « Maintenant » la place sur l'heure du moment, arrondie
+- [x] À côté de la roue de la prise de mélatonine, un bouton « Maintenant » la place sur l'heure du moment, arrondie
   aux 5 minutes les plus proches.

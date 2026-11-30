@@ -4,7 +4,7 @@ import ChoixDuNiveau from './ChoixDuNiveau.vue'
 import RoueDeLHeure from './RoueDeLHeure.vue'
 import SaisieEnregistree, { type LigneEnregistrée } from './SaisieEnregistree.vue'
 import { FATIGUE, titreDuNiveau } from './echellesDuSommeil'
-import { jourAffiché, jourLocal } from './heuresDuReleve'
+import { heureArrondie, jourAffiché, jourLocal } from './heuresDuReleve'
 import { journéeEnCours } from './journeeEnCours'
 
 const props = defineProps<{ jeton: string }>()
@@ -19,6 +19,9 @@ interface JournéeJson {
 }
 
 const fatigue = ref('')
+// « Maintenant » arrondit au même pas que la roue : elle peut ainsi montrer l'heure choisie.
+const PAS_DE_LA_ROUE_EN_MINUTES = 5
+
 const priseDeMélatonine = ref('21:00')
 /** Vraie une fois la prise enregistrée ou retrouvée : la page l'affiche en valeur. */
 const priseDeMélatonineNotée = ref(false)
@@ -33,6 +36,10 @@ const journéeEnregistrée = computed<LigneEnregistrée[]>(() => {
   }
   return lignes
 })
+
+function choisirMaintenant() {
+  priseDeMélatonine.value = heureArrondie(new Date(), PAS_DE_LA_ROUE_EN_MINUTES)
+}
 
 function entêtes(): HeadersInit {
   return { Authorization: `Bearer ${props.jeton}` }
@@ -83,7 +90,12 @@ onMounted(chargerLaFatigue)
     />
     <form v-else class="flex flex-col gap-6" @submit.prevent="enregistrerLaFatigue">
       <ChoixDuNiveau v-model="fatigue" nom="fatigue" titre="Fatigue de la journée" :niveaux="FATIGUE" />
-      <RoueDeLHeure v-model="priseDeMélatonine" nom="Mélatonine" :pas-en-minutes="5" />
+      <div class="flex items-end gap-3">
+        <RoueDeLHeure v-model="priseDeMélatonine" nom="Mélatonine" :pas-en-minutes="PAS_DE_LA_ROUE_EN_MINUTES" class="grow" />
+        <button type="button" name="maintenant" class="rounded-lg border border-dracula-purple px-4 py-3 text-dracula-purple" @click="choisirMaintenant">
+          Maintenant
+        </button>
+      </div>
       <button type="submit" class="rounded-lg bg-dracula-purple p-3 font-semibold text-dracula-background">Enregistrer</button>
     </form>
     <p v-if="message !== null">{{ message }}</p>
