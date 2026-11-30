@@ -179,14 +179,14 @@ test('les niveaux se lisent par ce qui s\'est passé', async () => {
   expect(page.text()).toContain('je me suis levé, j\'ai pris le téléphone, ou je suis resté éveillé longtemps')
 })
 
-// Une heure comme 07:52 doit pouvoir se noter telle quelle (ANO-0002).
-test("les heures du coucher et du lever se choisissent à la minute près", async () => {
+// Pour choisir l'heure plus vite (US-0021).
+test("les heures du coucher et du lever se choisissent par pas de 5 minutes", async () => {
   doublureDuServeur()
   const page = mount(AgendaDuMatin, { props: { jeton: JETON } })
   await flushPromises()
 
   for (const nom of ['Coucher', 'Lever']) {
-    expect(minutesDeLaRoue(page, nom)).toHaveLength(60)
+    expect(minutesDeLaRoue(page, nom)).toEqual(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'])
   }
 })
 

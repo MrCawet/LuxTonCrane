@@ -32,6 +32,18 @@ export function heureLocale(instantMs: number): string {
   return `${deuxChiffres(moment.getHours())}:${deuxChiffres(moment.getMinutes())}`
 }
 
+const MINUTES_PAR_JOUR = 24 * 60
+
+/** L'heure `HH:MM` d'un moment, arrondie au pas le plus proche ; minuit passé, elle repart de 00:00. */
+export function heureArrondie(moment: Date, pasEnMinutes: number): string {
+  const minutesDepuisMinuit = moment.getHours() * 60 + moment.getMinutes()
+  const nombreDePas = Math.round(minutesDepuisMinuit / pasEnMinutes)
+  const minutesArrondies = (nombreDePas * pasEnMinutes) % MINUTES_PAR_JOUR
+  const heures = Math.floor(minutesArrondies / 60)
+  const minutes = minutesArrondies % 60
+  return `${deuxChiffres(heures)}:${deuxChiffres(minutes)}`
+}
+
 /** Le jour `AAAA-MM-JJ` d'une date, dans le fuseau du navigateur. */
 export function jourLocal(date: Date): string {
   return `${date.getFullYear()}-${deuxChiffres(date.getMonth() + 1)}-${deuxChiffres(date.getDate())}`

@@ -28,23 +28,23 @@ test("la page note la fatigue d'aujourd'hui", async () => {
   expect(page.text()).toContain('Fatigue enregistrée.')
 })
 
-test('la prise de mélatonine se choisit à la minute près, et s\'enregistre avec la fatigue', async () => {
+test('la prise de mélatonine se choisit par pas de 5 minutes, et s\'enregistre avec la fatigue', async () => {
   const serveur = doublureDuServeur()
   const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
   await flushPromises()
 
-  expect(minutesDeLaRoue(page, 'Mélatonine')).toHaveLength(60)
+  expect(minutesDeLaRoue(page, 'Mélatonine')).toEqual(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'])
   await page.find('input[value="legere"]').setValue(true)
-  await choisirSurLaRoue(page, 'Mélatonine', '21:37')
+  await choisirSurLaRoue(page, 'Mélatonine', '21:35')
   await page.find('form').trigger('submit')
   await flushPromises()
 
   expect(serveur.journées.get('2026-11-08')).toEqual({
     jour: '2026-11-08',
     fatigue: 'legere',
-    prise_de_melatonine: '21:37',
+    prise_de_melatonine: '21:35',
   })
-  expect(page.text()).toContain('Prise de mélatonine : 21:37')
+  expect(page.text()).toContain('Prise de mélatonine : 21:35')
 })
 
 test('une prise de mélatonine déjà notée se retrouve préremplie', async () => {
@@ -129,4 +129,18 @@ test("après minuit, avant le coucher noté, la fatigue reste celle de la veille
 
   expect(page.text()).toContain('Journée du dimanche 8/11')
   expect(page.text()).toContain('Fatigue de la journée : Gênante')
+})
+
+test("« Maintenant » place la prise de mélatonine sur l'heure du moment, arrondie aux 5 minutes les plus proches", async () => {
+  doublureDuServeur()
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  vi.setSystemTime(new Date(2026, 10, 8, 21, 37))
+  await page.find('button[name="maintenant"]').trigger('click')
+  expect(heureDeLaRoue(page, 'Mélatonine')).toBe('21:35')
+
+  vi.setSystemTime(new Date(2026, 10, 8, 21, 38))
+  await page.find('button[name="maintenant"]').trigger('click')
+  expect(heureDeLaRoue(page, 'Mélatonine')).toBe('21:40')
 })

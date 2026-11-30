@@ -162,8 +162,8 @@ onMounted(chargerLaNuit)
         :niveaux="échelle.niveaux"
       />
       <div class="grid grid-cols-2 gap-3">
-        <RoueDeLHeure v-model="coucher" nom="Coucher" :pas-en-minutes="1" />
-        <RoueDeLHeure v-model="lever" nom="Lever" :pas-en-minutes="1" />
+        <RoueDeLHeure v-model="coucher" nom="Coucher" :pas-en-minutes="5" />
+        <RoueDeLHeure v-model="lever" nom="Lever" :pas-en-minutes="5" />
       </div>
       <!-- Fermée par défaut : on ne l'ouvre que s'il s'est passé quelque chose. -->
       <details class="rounded-xl border-2 border-dracula-comment p-4">
