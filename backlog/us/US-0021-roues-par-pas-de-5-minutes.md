@@ -2,7 +2,7 @@
 id: US-0021
 type: us
 titre: Les roues du coucher, du lever et de la mélatonine tournent par pas de 5 minutes
-statut: en_cours
+statut: a_valider
 priorite: confort
 cree_le: 2026-11-30
 maj_le: 2026-11-30
@@ -25,5 +25,5 @@ roues à la minute.
 
 ## Critères d'acceptation
 
-- [ ] Les roues du coucher et du lever de l'agenda du matin proposent les minutes par pas de 5 (00, 05… 55).
-- [ ] La roue de la prise de mélatonine aussi.
+- [x] Les roues du coucher et du lever de l'agenda du matin proposent les minutes par pas de 5 (00, 05… 55).
+- [x] La roue de la prise de mélatonine aussi.

@@ -83,7 +83,7 @@ onMounted(chargerLaFatigue)
     />
     <form v-else class="flex flex-col gap-6" @submit.prevent="enregistrerLaFatigue">
       <ChoixDuNiveau v-model="fatigue" nom="fatigue" titre="Fatigue de la journée" :niveaux="FATIGUE" />
-      <RoueDeLHeure v-model="priseDeMélatonine" nom="Mélatonine" :pas-en-minutes="1" />
+      <RoueDeLHeure v-model="priseDeMélatonine" nom="Mélatonine" :pas-en-minutes="5" />
       <button type="submit" class="rounded-lg bg-dracula-purple p-3 font-semibold text-dracula-background">Enregistrer</button>
     </form>
     <p v-if="message !== null">{{ message }}</p>
