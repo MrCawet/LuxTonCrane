@@ -130,3 +130,17 @@ test("après minuit, avant le coucher noté, la fatigue reste celle de la veille
   expect(page.text()).toContain('Journée du dimanche 8/11')
   expect(page.text()).toContain('Fatigue de la journée : Gênante')
 })
+
+test("« Maintenant » place la prise de mélatonine sur l'heure du moment, arrondie aux 5 minutes les plus proches", async () => {
+  doublureDuServeur()
+  const page = mount(FatigueDuSoir, { props: { jeton: JETON } })
+  await flushPromises()
+
+  vi.setSystemTime(new Date(2026, 10, 8, 21, 37))
+  await page.find('button[name="maintenant"]').trigger('click')
+  expect(heureDeLaRoue(page, 'Mélatonine')).toBe('21:35')
+
+  vi.setSystemTime(new Date(2026, 10, 8, 21, 38))
+  await page.find('button[name="maintenant"]').trigger('click')
+  expect(heureDeLaRoue(page, 'Mélatonine')).toBe('21:40')
+})

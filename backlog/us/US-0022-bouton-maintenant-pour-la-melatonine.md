@@ -2,7 +2,7 @@
 id: US-0022
 type: us
 titre: Un bouton « Maintenant » place la prise de mélatonine sur l'heure du moment
-statut: pret
+statut: en_cours
 priorite: confort
 cree_le: 2026-11-30
 maj_le: 2026-11-30
