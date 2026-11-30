@@ -10,6 +10,7 @@
 - **Heure du coucher souhaitée** : l'heure à laquelle on prévoit de se coucher le soir qui vient. Elle fixe la fin de la journée du relevé, jusqu'à ce que l'heure du coucher réelle la remplace, le lendemain matin.
 - **Instant** (`instant_ms`) : le moment où une mesure a été prise, en millisecondes depuis le 1er janvier 1970 à minuit (UTC).
 - **Journal** : reçoit les mesures pour les garder.
+- **Journée en cours** : la journée sur laquelle portent l'agenda du sommeil et le relevé du jour. Elle ne change pas à minuit : avant 6 h, tant que la nuit qui finit ce jour-là n'est pas notée, c'est encore la veille.
 - **Lumière de la journée** : la lumière reçue du lever jusqu'à 3 h avant le coucher. Objectif : tout le temps mesuré à 250 lx ou plus.
 - **Lumière de la nuit** : la lumière reçue du coucher au lever. Objectif : au plus 1 lx.
 - **Lumière du matin** : la lumière reçue dans les 2 h après le lever. Objectif : au moins 30 min à 10 000 lx ou plus.

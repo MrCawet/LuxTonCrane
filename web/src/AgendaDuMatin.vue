@@ -5,7 +5,8 @@ import RoueDeLHeure from './RoueDeLHeure.vue'
 import SaisieEnregistree, { type LigneEnregistrée } from './SaisieEnregistree.vue'
 import { CONTINUITÉ, ENDORMISSEMENT, titreDuNiveau } from './echellesDuSommeil'
 import { erreursDeLAgendaDuMatin } from './erreursDeSaisie'
-import { heureLocale, heuresDeLaNuit, jourLocal } from './heuresDuReleve'
+import { dateDuJour, heureLocale, heuresDeLaNuit, jourAffiché, jourLocal } from './heuresDuReleve'
+import { journéeEnCours } from './journeeEnCours'
 
 const props = defineProps<{ jeton: string }>()
 
@@ -38,12 +39,10 @@ const ÉCHELLES = [
   { champ: 'continuite' as const, titre: 'Continuité de la nuit', niveaux: CONTINUITÉ },
 ]
 
-// La nuit qui finit ce matin se reconnaît à la date du lever, aujourd'hui.
-const aujourdhui = new Date()
-const jour = jourLocal(aujourdhui)
-const leMêmeJourLaSemaineDernière = jourLocal(
-  new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), aujourdhui.getDate() - 7),
-)
+// La nuit se reconnaît à la date du lever : celle de la journée en cours, aujourd'hui tant qu'elle n'est pas connue.
+const jour = ref(jourLocal(new Date()))
+const veille = computed(() => jourDécalé(-1))
+const leMêmeJourLaSemaineDernière = computed(() => jourDécalé(-7))
 
 const choix = ref({ endormissement: '', continuite: '' })
 const coucher = ref('23:00')
@@ -83,12 +82,18 @@ const perturbationsEnregistrées = computed<LigneEnregistrée[]>(() => {
   return lignes
 })
 
+function jourDécalé(décalageEnJours: number): string {
+  const date = dateDuJour(jour.value)
+  return jourLocal(new Date(date.getFullYear(), date.getMonth(), date.getDate() + décalageEnJours))
+}
+
 function entêtes(): HeadersInit {
   return { Authorization: `Bearer ${props.jeton}` }
 }
 
 async function chargerLaNuit() {
-  const réponse = await fetch(`/api/nuits/${jour}`, { headers: entêtes() })
+  jour.value = await journéeEnCours(new Date(), props.jeton)
+  const réponse = await fetch(`/api/nuits/${jour.value}`, { headers: entêtes() })
   if (!réponse.ok) {
     await proposerLesHeures()
     return
@@ -110,7 +115,7 @@ async function proposerLesHeures() {
     const { coucher_souhaite }: { coucher_souhaite: string } = await réglages.json()
     coucher.value = coucher_souhaite
   }
-  const réponse = await fetch(`/api/nuits/${leMêmeJourLaSemaineDernière}`, { headers: entêtes() })
+  const réponse = await fetch(`/api/nuits/${leMêmeJourLaSemaineDernière.value}`, { headers: entêtes() })
   if (réponse.ok) {
     const nuitDeLaSemaineDernière: NuitJson = await réponse.json()
     lever.value = heureLocale(nuitDeLaSemaineDernière.lever_ms)
@@ -123,8 +128,8 @@ async function enregistrerLAgenda() {
   if (erreurs.value.length > 0) {
     return
   }
-  const heures = heuresDeLaNuit(coucher.value, lever.value, aujourdhui)
-  const réponse = await fetch(`/api/nuits/${jour}`, {
+  const heures = heuresDeLaNuit(coucher.value, lever.value, dateDuJour(jour.value))
+  const réponse = await fetch(`/api/nuits/${jour.value}`, {
     method: 'POST',
     headers: entêtes(),
     body: JSON.stringify({
@@ -145,6 +150,7 @@ onMounted(chargerLaNuit)
 <template>
   <section class="flex flex-col gap-5 rounded-2xl bg-dracula-current-line p-5">
     <h2 class="text-2xl font-semibold">Agenda du matin</h2>
+    <p>Nuit du {{ jourAffiché(veille) }} au {{ jourAffiché(jour) }}</p>
     <SaisieEnregistree v-if="!enModification" :lignes="agendaEnregistré" @modifier="enModification = true" />
     <form v-else class="flex flex-col gap-6" @submit.prevent="enregistrerLAgenda">
       <ChoixDuNiveau

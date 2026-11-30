@@ -4,12 +4,13 @@ import ChoixDuNiveau from './ChoixDuNiveau.vue'
 import RoueDeLHeure from './RoueDeLHeure.vue'
 import SaisieEnregistree, { type LigneEnregistrée } from './SaisieEnregistree.vue'
 import { FATIGUE, titreDuNiveau } from './echellesDuSommeil'
-import { jourLocal } from './heuresDuReleve'
+import { jourAffiché, jourLocal } from './heuresDuReleve'
+import { journéeEnCours } from './journeeEnCours'
 
 const props = defineProps<{ jeton: string }>()
 
-// La fatigue de la journée d'aujourd'hui, le même jour que la nuit qui l'a précédée.
-const jour = jourLocal(new Date())
+// La fatigue de la journée en cours, le même jour que la nuit qui l'a précédée ; aujourd'hui tant qu'elle n'est pas connue.
+const jour = ref(jourLocal(new Date()))
 
 interface JournéeJson {
   fatigue: string
@@ -38,7 +39,8 @@ function entêtes(): HeadersInit {
 }
 
 async function chargerLaFatigue() {
-  const réponse = await fetch(`/api/journees/${jour}`, { headers: entêtes() })
+  jour.value = await journéeEnCours(new Date(), props.jeton)
+  const réponse = await fetch(`/api/journees/${jour.value}`, { headers: entêtes() })
   if (réponse.ok) {
     const journée: JournéeJson = await réponse.json()
     fatigue.value = journée.fatigue
@@ -55,7 +57,7 @@ async function enregistrerLaFatigue() {
     message.value = 'Choisis un niveau de fatigue.'
     return
   }
-  const réponse = await fetch(`/api/journees/${jour}`, {
+  const réponse = await fetch(`/api/journees/${jour.value}`, {
     method: 'POST',
     headers: entêtes(),
     body: JSON.stringify({ fatigue: fatigue.value, prise_de_melatonine: priseDeMélatonine.value }),
@@ -73,6 +75,7 @@ onMounted(chargerLaFatigue)
 <template>
   <section class="flex flex-col gap-5 rounded-2xl bg-dracula-current-line p-5">
     <h2 class="text-2xl font-semibold">Fatigue du soir</h2>
+    <p>Journée du {{ jourAffiché(jour) }}</p>
     <SaisieEnregistree
       v-if="!enModification"
       :lignes="journéeEnregistrée"

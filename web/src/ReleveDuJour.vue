@@ -6,7 +6,8 @@ import SaisieEnregistree from './SaisieEnregistree.vue'
 import TendanceDesNuits, { type JourDeLaTendance, type Repère } from './TendanceDesNuits.vue'
 import type { FenêtreDuRelevé, PériodeMesurée } from './courbeDeLaLumiere'
 import { CONTINUITÉ, ENDORMISSEMENT, FATIGUE, titreDuNiveau, type Niveau } from './echellesDuSommeil'
-import { coucherSouhaitéMs, jourLocal } from './heuresDuReleve'
+import { coucherSouhaitéMs } from './heuresDuReleve'
+import { journéeEnCours } from './journeeEnCours'
 
 const props = defineProps<{ jeton: string }>()
 
@@ -139,9 +140,9 @@ async function réglerLeCoucherSouhaité() {
   coucherSouhaitéEnModification.value = !réponse.ok
 }
 
-/** Le relevé de la nuit qui a fini ce matin, avec les heures de l'agenda et le coucher souhaité. */
+/** Le relevé de la journée en cours et de la nuit qui l'a précédée, avec les heures de l'agenda et le coucher souhaité. */
 async function voirLeRelevé() {
-  const jour = jourLocal(new Date())
+  const jour = await journéeEnCours(new Date(), props.jeton)
   const réponseDeLaNuit = await fetch(`/api/nuits/${jour}`, { headers: entêtes() })
   if (réponseDeLaNuit.status === 404) {
     erreur.value = "Remplis d'abord l'agenda du matin."

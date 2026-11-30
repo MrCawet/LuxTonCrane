@@ -69,3 +69,16 @@ test('un jeton refusé par le serveur est oublié, et la page le redemande', asy
   expect(page.text()).toContain('Jeton refusé')
   expect(page.find('input[type="password"]').exists()).toBe(true)
 })
+
+test('le haut de la page affiche la journée en cours', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 29, 10, 0))
+  serveurQuiRépond({ nombre: 0, derniere: null })
+  localStorage.setItem('jeton', JETON)
+
+  const page = mount(ResumeDesMesures)
+  await flushPromises()
+  vi.useRealTimers()
+
+  expect(page.find('[aria-label="Journée en cours"]').text()).toBe('dimanche 29/11')
+})

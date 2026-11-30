@@ -37,6 +37,21 @@ export function jourLocal(date: Date): string {
   return `${date.getFullYear()}-${deuxChiffres(date.getMonth() + 1)}-${deuxChiffres(date.getDate())}`
 }
 
+/** La date d'un jour `AAAA-MM-JJ`, à minuit dans le fuseau du navigateur. */
+export function dateDuJour(jour: string): Date {
+  const [année, mois, numéro] = jour.split('-').map(Number)
+  return new Date(année, mois - 1, numéro)
+}
+
+const formatDuNomDuJour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' })
+
+/** Un jour `AAAA-MM-JJ` tel qu'il se lit : `dimanche 8/11`. */
+export function jourAffiché(jour: string): string {
+  const date = dateDuJour(jour)
+  const nomDuJour = formatDuNomDuJour.format(date)
+  return `${nomDuJour} ${date.getDate()}/${date.getMonth() + 1}`
+}
+
 function deuxChiffres(nombre: number): string {
   return String(nombre).padStart(2, '0')
 }
